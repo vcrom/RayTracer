@@ -282,7 +282,8 @@ std::vector<std::vector<glm::vec3>> RayTracer::renderImage(int width, int height
 
     double start_time = omp_get_wtime();
     # pragma omp parallel for schedule(dynamic)
-    for(int i = 0; i < static_cast<int>(image.size()); ++i)
+    for(int i = 0; i < static_cast<int>(image.size()); ++i) 
+    {
         for(uint j = 0; j < image[0].size(); ++j)
         {
             auto p_color = glm::vec3(0);
