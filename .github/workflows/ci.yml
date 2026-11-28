@@ -1,0 +1,71 @@
+# CI: build and smoke-test on Linux and Windows.
+#
+# The build needs CMake 3.24+ and Conan 2 on PATH. CMake invokes Conan
+# itself via the dependency provider (conan_provider.cmake), so there is
+# no manual `conan install` step and no `-DCMAKE_TOOLCHAIN_FILE` flag.
+# The smoke test renders a tiny Cornell box headlessly; on Linux the GUI
+# is also launched under Xvfb to check it starts.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Install Conan 2
+        run: pip install --break-system-packages conan
+
+      - name: Cache Conan packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.conan2
+          key: ${{ runner.os }}-conan-${{ hashFiles('conanfile.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-conan-
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release -j
+
+      # The binary path differs per OS: single-config generators put it
+      # in build/, multi-config (Visual Studio) in build/Release/.
+      - name: Headless smoke test (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ./build/RayTracerModern --headless --width 64 --height 64 \
+            --samples 4 --scene cornell --output smoke.png
+          test -f smoke.png
+
+      - name: Headless smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          ./build/Release/RayTracerModern.exe --headless --width 64 \
+            --height 64 --samples 4 --scene cornell --output smoke.png
+          test -f smoke.png
+
+      # GUI launch check: the app should keep running until the timeout
+      # kills it (exit 124 = healthy); any other non-zero exit means it
+      # failed to start.
+      - name: GUI launch smoke test (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set +e
+          timeout 10 xvfb-run -a ./build/RayTracerModern
+          test $? -eq 124
