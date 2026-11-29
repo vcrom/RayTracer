@@ -25,6 +25,12 @@ cmake --build build -j
 ./build/RayTracerModern
 ```
 
+On Windows, open the repository folder in Visual Studio and select the
+`Windows (Visual Studio 2026)` configure preset. It exposes CMake's standard
+`Debug`, `Release`, `RelWithDebInfo`, and `MinSizeRel` configurations. From
+the command line, build a configuration with
+`cmake --build --preset RelWithDebInfo` (or any of the other three names).
+
 A second configure reuses the already-installed Conan packages
 (Conan's own cache check), so it is fast. If you already have a
 Conan toolchain file, passing it explicitly still works and the
