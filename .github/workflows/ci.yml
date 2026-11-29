@@ -27,6 +27,11 @@ jobs:
       - name: Install Conan 2
         run: pip install --break-system-packages conan
 
+      - name: Let Conan install system packages
+        run: |
+          conan profile detect --force
+          printf '\n[conf]\ntools.system.package_manager:mode=install\n' >> ~/.conan2/profiles/default
+
       - name: Cache Conan packages
         uses: actions/cache@v4
         with:
